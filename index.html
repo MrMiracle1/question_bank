@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>普通柜员岗位资格考试 - 题库复习系统</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 导航栏 -->
+        <header class="header">
+            <h1>🏦 普通柜员岗位资格考试题库</h1>
+            <nav class="nav-tabs">
+                <button class="nav-tab active" data-tab="browse">📚 题目浏览</button>
+                <button class="nav-tab" data-tab="practice">✍️ 刷题练习</button>
+                <button class="nav-tab" data-tab="favorites">⭐ 收藏题目</button>
+                <button class="nav-tab" data-tab="wrong">❌ 错题本</button>
+                <button class="nav-tab" data-tab="stats">📊 统计分析</button>
+                <button class="nav-tab" data-tab="settings">⚙️ 设置</button>
+            </nav>
+        </header>
+
+        <!-- 题目浏览模式 -->
+        <div id="browse-tab" class="tab-content active">
+            <div class="filter-section">
+                <h2>筛选条件</h2>
+                <div class="filter-controls">
+                    <div class="filter-group">
+                        <label>科目：</label>
+                        <select id="filter-subject">
+                            <option value="">全部科目</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>题型：</label>
+                        <select id="filter-type">
+                            <option value="">全部题型</option>
+                            <option value="单选题">单选题</option>
+                            <option value="多选题">多选题</option>
+                            <option value="判断题">判断题</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>难度：</label>
+                        <select id="filter-difficulty">
+                            <option value="">全部难度</option>
+                            <option value="1">⭐ 难度1</option>
+                            <option value="2">⭐⭐ 难度2</option>
+                            <option value="3">⭐⭐⭐ 难度3</option>
+                            <option value="4">⭐⭐⭐⭐ 难度4</option>
+                            <option value="5">⭐⭐⭐⭐⭐ 难度5</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>搜索：</label>
+                        <input type="text" id="filter-search" placeholder="搜索题目内容...">
+                    </div>
+                    <button id="reset-filter" class="btn btn-secondary">重置筛选</button>
+                </div>
+                <div class="filter-stats">
+                    <span>共 <strong id="total-questions">0</strong> 道题目</span>
+                    <span>筛选后 <strong id="filtered-questions">0</strong> 道</span>
+                </div>
+            </div>
+
+            <div id="questions-list" class="questions-list"></div>
+        </div>
+
+        <!-- 刷题练习模式 -->
+        <div id="practice-tab" class="tab-content">
+            <div class="practice-mode-select">
+                <h2>选择练习模式</h2>
+                <div class="mode-buttons">
+                    <button class="mode-btn" data-mode="sequential">
+                        <span class="mode-icon">📝</span>
+                        <span class="mode-title">顺序练习</span>
+                        <span class="mode-desc">按题目编号依次答题</span>
+                    </button>
+                    <button class="mode-btn" data-mode="random">
+                        <span class="mode-icon">🎲</span>
+                        <span class="mode-title">随机练习</span>
+                        <span class="mode-desc">随机抽取题目练习</span>
+                    </button>
+                    <button class="mode-btn" data-mode="custom">
+                        <span class="mode-icon">⚙️</span>
+                        <span class="mode-title">自定义练习</span>
+                        <span class="mode-desc">选择科目和题型练习</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 自定义练习设置 -->
+            <div id="custom-practice-settings" class="custom-settings" style="display: none;">
+                <h3>自定义练习设置</h3>
+                <div class="settings-controls">
+                    <div class="filter-group">
+                        <label>选择科目：</label>
+                        <select id="practice-subject">
+                            <option value="">全部科目</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>选择题型：</label>
+                        <select id="practice-type">
+                            <option value="">全部题型</option>
+                            <option value="单选题">单选题</option>
+                            <option value="多选题">多选题</option>
+                            <option value="判断题">判断题</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>题目数量：</label>
+                        <input type="number" id="practice-count" value="20" min="1" max="497">
+                    </div>
+                </div>
+                <button id="start-custom-practice" class="btn btn-primary">开始练习</button>
+            </div>
+
+            <!-- 练习答题区域 -->
+            <div id="practice-area" class="practice-area" style="display: none;">
+                <div class="practice-header">
+                    <div class="practice-info">
+                        <span>题目 <strong id="current-question-num">1</strong> / <strong id="total-practice-questions">20</strong></span>
+                        <span class="practice-mode-label" id="practice-mode-label">顺序练习</span>
+                    </div>
+                    <div class="practice-stats">
+                        <span class="stat-correct">正确: <strong id="correct-count">0</strong></span>
+                        <span class="stat-wrong">错误: <strong id="wrong-count">0</strong></span>
+                        <span class="stat-accuracy">正确率: <strong id="accuracy-rate">0%</strong></span>
+                    </div>
+                    <button id="exit-practice" class="btn btn-secondary">退出练习</button>
+                </div>
+
+                <div id="practice-question-content" class="question-card"></div>
+
+                <div class="practice-controls">
+                    <button id="prev-question" class="btn btn-secondary">上一题</button>
+                    <button id="submit-answer" class="btn btn-primary" disabled>提交答案</button>
+                    <button id="next-question" class="btn btn-primary" style="display: none;">下一题</button>
+                    <button id="finish-practice" class="btn btn-success" style="display: none;">完成练习</button>
+                </div>
+
+                <div id="answer-feedback" class="answer-feedback" style="display: none;"></div>
+            </div>
+
+            <!-- 练习完成总结 -->
+            <div id="practice-summary" class="practice-summary" style="display: none;">
+                <h2>📊 练习完成</h2>
+                <div class="summary-stats">
+                    <div class="summary-item">
+                        <span class="summary-label">总题数</span>
+                        <span class="summary-value" id="summary-total">0</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">正确数</span>
+                        <span class="summary-value correct" id="summary-correct">0</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">错误数</span>
+                        <span class="summary-value wrong" id="summary-wrong">0</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">正确率</span>
+                        <span class="summary-value" id="summary-accuracy">0%</span>
+                    </div>
+                </div>
+                <div class="summary-actions">
+                    <button id="review-wrong" class="btn btn-primary">复习错题</button>
+                    <button id="restart-practice" class="btn btn-secondary">重新开始</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 收藏题目 -->
+        <div id="favorites-tab" class="tab-content">
+            <div class="tab-header">
+                <h2>⭐ 我的收藏</h2>
+                <p class="tab-desc">收藏的重点题目</p>
+            </div>
+            <div id="favorites-list" class="questions-list"></div>
+        </div>
+
+        <!-- 错题本 -->
+        <div id="wrong-tab" class="tab-content">
+            <div class="tab-header">
+                <h2>❌ 错题本</h2>
+                <p class="tab-desc">练习中做错的题目</p>
+                <button id="clear-wrong" class="btn btn-danger">清空错题本</button>
+            </div>
+            <div id="wrong-list" class="questions-list"></div>
+        </div>
+
+        <!-- 统计分析 -->
+        <div id="stats-tab" class="tab-content">
+            <div class="tab-header">
+                <h2>📊 统计分析</h2>
+                <p class="tab-desc">查看你的学习进度和答题情况</p>
+            </div>
+            <div class="stats-container">
+                <div class="stats-card">
+                    <h3>总体统计</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-label">累计练习</span>
+                            <span class="stat-value" id="stat-total-practiced">0</span>
+                            <span class="stat-unit">题</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">累计正确</span>
+                            <span class="stat-value" id="stat-total-correct">0</span>
+                            <span class="stat-unit">题</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">总正确率</span>
+                            <span class="stat-value" id="stat-overall-accuracy">0%</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">收藏题目</span>
+                            <span class="stat-value" id="stat-favorites-count">0</span>
+                            <span class="stat-unit">题</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">错题数量</span>
+                            <span class="stat-value" id="stat-wrong-count">0</span>
+                            <span class="stat-unit">题</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stats-card">
+                    <h3>科目掌握情况</h3>
+                    <div id="subject-stats" class="subject-stats"></div>
+                </div>
+
+                <div class="stats-card">
+                    <h3>题型掌握情况</h3>
+                    <div id="type-stats" class="type-stats"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 设置 -->
+        <div id="settings-tab" class="tab-content">
+            <div class="tab-header">
+                <h2>⚙️ 系统设置</h2>
+                <p class="tab-desc">配置系统参数和功能</p>
+            </div>
+            
+            <!-- API密钥配置区域 -->
+            <div class="api-config-section">
+                <h3>🔑 DeepSeek AI配置</h3>
+                <p class="api-desc">配置您的DeepSeek API密钥，启用AI智能题目解析功能</p>
+                <div class="api-input-group">
+                    <input type="password" id="deepseek-api-key" placeholder="请输入DeepSeek API Key" class="api-key-input">
+                    <button id="save-api-key" class="btn btn-primary">保存密钥</button>
+                </div>
+                <span id="api-key-status" class="api-status"></span>
+                <div class="api-help">
+                    <p><strong>如何获取API密钥：</strong></p>
+                    <ol>
+                        <li>访问 <a href="https://platform.deepseek.com/" target="_blank">DeepSeek官网</a></li>
+                        <li>注册并登录账号</li>
+                        <li>进入API密钥管理页面</li>
+                        <li>创建新的API密钥并复制</li>
+                    </ol>
+                    <p class="api-note">⚠️ 注意：API密钥保存在浏览器本地，不会上传至服务器。调用AI解析会消耗您的API额度。</p>
+                </div>
+            </div>
+            
+            <!-- 题库文件配置区域 -->
+            <div class="api-config-section">
+                <h3>📂 题库文件配置</h3>
+                <p class="api-desc">配置题库JSON文件的路径，支持相对路径和绝对路径</p>
+                <div class="api-input-group">
+                    <input type="text" id="json-file-path" placeholder="例如：questions_data.json 或 ./data/questions.json" class="api-key-input">
+                    <button id="save-json-path" class="btn btn-primary">保存路径</button>
+                    <button id="reload-questions" class="btn btn-secondary">重新加载</button>
+                </div>
+                <span id="json-path-status" class="api-status"></span>
+                <div class="api-help">
+                    <p><strong>使用说明：</strong></p>
+                    <ul>
+                        <li><strong>相对路径：</strong>相对于HTML文件所在目录，例如：<code>questions_data.json</code>、<code>./data/questions.json</code></li>
+                        <li><strong>绝对路径：</strong>完整的文件路径，例如：<code>file:///C:/Users/YourName/questions.json</code></li>
+                        <li><strong>网络路径：</strong>支持HTTP/HTTPS路径，例如：<code>https://example.com/questions.json</code></li>
+                    </ul>
+                    <p class="api-note">💡 提示：修改路径后需要点击"重新加载"按钮才能生效。路径保存在浏览器本地，下次打开页面自动使用。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
