@@ -23,7 +23,8 @@ class QuestionBankApp {
                 byType: {}
             },
             deepseekApiKey: '', // 添加API密钥存储
-            jsonFilePath: 'questions_data.json' // 默认题库文件路径
+            jsonFilePath: 'questions_data.json', // 默认题库文件路径
+            lastPractice: null // 上次练习进度缓存
         };
         
         this.init();
@@ -73,6 +74,7 @@ class QuestionBankApp {
             this.userData.statistics = data.statistics || this.userData.statistics;
             this.userData.deepseekApiKey = data.deepseekApiKey || '';
             this.userData.jsonFilePath = data.jsonFilePath || 'questions_data.json';
+            this.userData.lastPractice = data.lastPractice || null;
         }
     }
     
@@ -84,7 +86,8 @@ class QuestionBankApp {
             practiceHistory: this.userData.practiceHistory,
             statistics: this.userData.statistics,
             deepseekApiKey: this.userData.deepseekApiKey,
-            jsonFilePath: this.userData.jsonFilePath
+            jsonFilePath: this.userData.jsonFilePath,
+            lastPractice: this.userData.lastPractice
         };
         localStorage.setItem('questionBankUserData', JSON.stringify(data));
     }
@@ -406,13 +409,18 @@ class QuestionBankApp {
     
     // 选择练习模式
     selectPracticeMode(mode) {
-        this.practiceMode = mode;
-        
-        if (mode === 'custom') {
-            document.querySelector('.practice-mode-select').style.display = 'none';
-            document.getElementById('custom-practice-settings').style.display = 'block';
+        // 检查是否有上次未完成的练习
+        if (this.userData.lastPractice && this.userData.lastPractice.mode === mode) {
+            this.showContinueDialog(mode);
         } else {
-            this.startPractice(mode);
+            this.practiceMode = mode;
+            
+            if (mode === 'custom') {
+                document.querySelector('.practice-mode-select').style.display = 'none';
+                document.getElementById('custom-practice-settings').style.display = 'block';
+            } else {
+                this.startPractice(mode);
+            }
         }
     }
     
@@ -443,19 +451,31 @@ class QuestionBankApp {
     }
     
     // 开始练习
-    startPractice(mode, customQuestions = null) {
+    startPractice(mode, customQuestions = null, resumeData = null) {
         this.practiceMode = mode;
-        this.currentQuestionIndex = 0;
-        this.practiceResults = [];
         
-        // 准备练习题目
-        if (customQuestions) {
-            this.practiceQuestions = customQuestions;
-        } else if (mode === 'sequential') {
-            this.practiceQuestions = [...this.questions];
-        } else if (mode === 'random') {
-            this.practiceQuestions = this.shuffleArray([...this.questions]);
+        if (resumeData) {
+            // 恢复上次练习
+            this.practiceQuestions = resumeData.questions;
+            this.currentQuestionIndex = resumeData.currentIndex;
+            this.practiceResults = resumeData.results;
+        } else {
+            // 开始新的练习
+            this.currentQuestionIndex = 0;
+            this.practiceResults = [];
+            
+            // 准备练习题目
+            if (customQuestions) {
+                this.practiceQuestions = customQuestions;
+            } else if (mode === 'sequential') {
+                this.practiceQuestions = [...this.questions];
+            } else if (mode === 'random') {
+                this.practiceQuestions = this.shuffleArray([...this.questions]);
+            }
         }
+        
+        // 保存练习进度
+        this.savePracticeProgress();
         
         // 隐藏模式选择，显示练习区域
         document.querySelector('.practice-mode-select').style.display = 'none';
@@ -474,7 +494,12 @@ class QuestionBankApp {
         document.getElementById('practice-mode-label').textContent = modeLabels[mode];
         document.getElementById('total-practice-questions').textContent = this.practiceQuestions.length;
         
-        // 显示第一题
+        // 更新统计信息（如果是恢复练习）
+        if (resumeData) {
+            this.updatePracticeStats();
+        }
+        
+        // 显示当前题
         this.showPracticeQuestion();
     }
     
@@ -662,6 +687,9 @@ class QuestionBankApp {
         // 更新统计
         this.updatePracticeStats();
         
+        // 保存练习进度
+        this.savePracticeProgress();
+        
         // 如果答错，加入错题本
         if (!isCorrect) {
             this.userData.wrongQuestions.add(question.id);
@@ -768,6 +796,7 @@ class QuestionBankApp {
     nextQuestion() {
         if (this.currentQuestionIndex < this.practiceQuestions.length - 1) {
             this.currentQuestionIndex++;
+            this.savePracticeProgress(); // 保存进度
             this.showPracticeQuestion();
         }
     }
@@ -776,12 +805,16 @@ class QuestionBankApp {
     prevQuestion() {
         if (this.currentQuestionIndex > 0) {
             this.currentQuestionIndex--;
+            this.savePracticeProgress(); // 保存进度
             this.showPracticeQuestion();
         }
     }
     
     // 完成练习
     finishPractice() {
+        // 清除练习进度缓存
+        this.clearPracticeProgress();
+        
         // 保存练习记录
         const summary = {
             date: new Date().toISOString(),
@@ -859,7 +892,7 @@ class QuestionBankApp {
     
     // 退出练习
     exitPractice() {
-        if (confirm('确定要退出练习吗？当前进度将不会保存。')) {
+        if (confirm('确定要退出练习吗？当前进度已保存，下次可以继续。')) {
             // 显示头部菜单栏
             document.querySelector('.header').style.display = 'block';
             this.renderPracticeTab();
@@ -998,7 +1031,7 @@ class QuestionBankApp {
                     messages: [
                         {
                             role: 'system',
-                            content: '你是一位专业的金融考试辅导老师，擅长解析银行柜员岗位考试题目。请为学生提供清晰的答案解析。回答要简洁明了，易于理解。'
+                            content: '你是一位专业的金融考试辅导老师，擅长解析中国邮储银行柜员岗位考试题目。请为学生提供清晰的答案解析。回答要简洁明了，易于理解。'
                         },
                         {
                             role: 'user',
@@ -1101,6 +1134,64 @@ class QuestionBankApp {
         setTimeout(() => {
             statusMsg.textContent = '';
         }, 5000);
+    }
+    
+    // 保存练习进度
+    savePracticeProgress() {
+        if (!this.practiceQuestions || this.practiceQuestions.length === 0) return;
+        
+        this.userData.lastPractice = {
+            mode: this.practiceMode,
+            questions: this.practiceQuestions,
+            currentIndex: this.currentQuestionIndex,
+            results: this.practiceResults,
+            timestamp: Date.now()
+        };
+        this.saveUserData();
+    }
+    
+    // 清除练习进度
+    clearPracticeProgress() {
+        this.userData.lastPractice = null;
+        this.saveUserData();
+    }
+    
+    // 显示继续练习对话框
+    showContinueDialog(mode) {
+        const lastPractice = this.userData.lastPractice;
+        const progress = lastPractice.currentIndex + 1;
+        const total = lastPractice.questions.length;
+        const correctCount = lastPractice.results.filter(r => r.isCorrect).length;
+        const answeredCount = lastPractice.results.length;
+        
+        const modeLabels = {
+            'sequential': '顺序练习',
+            'random': '随机练习',
+            'custom': '自定义练习'
+        };
+        
+        const message = `检测到您有未完成的${modeLabels[mode]}
+
+进度：第 ${progress} / ${total} 题
+已答：${answeredCount} 题，正确 ${correctCount} 题
+
+是否继续上次的练习？`;
+        
+        if (confirm(message)) {
+            // 继续练习
+            this.startPractice(mode, null, lastPractice);
+        } else {
+            // 重新开始
+            this.clearPracticeProgress();
+            this.practiceMode = mode;
+            
+            if (mode === 'custom') {
+                document.querySelector('.practice-mode-select').style.display = 'none';
+                document.getElementById('custom-practice-settings').style.display = 'block';
+            } else {
+                this.startPractice(mode);
+            }
+        }
     }
 }
 
